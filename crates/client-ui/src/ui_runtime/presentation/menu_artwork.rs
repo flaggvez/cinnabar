@@ -576,6 +576,15 @@ fn ranked_sources(set: &ArtworkSet) -> (Vec<Source>, bool) {
             .take(remaining)
             .map(|source| Source::Item(source.item, false)),
     );
+    let rusty: [(&str, &[u8]); 6] = [
+        ("rusty_fundo", include_bytes!("rusty_fundo.png")),
+        ("rusty_barra", include_bytes!("rusty_barra.png")),
+        ("rusty_ranked", include_bytes!("rusty_ranked.png")),
+        ("rusty_comecar", include_bytes!("rusty_comecar.png")),
+        ("rusty_config", include_bytes!("rusty_config.png")),
+        ("rusty_ranks", include_bytes!("rusty_ranks.png")),
+    ];
+    all.splice(0..0, rusty.into_iter().map(|(k, b)| Source::Bytes(k.to_string(), Arc::from(b))));
     let left_out = all.len() > MAX_ARTWORKS;
     all.truncate(MAX_ARTWORKS);
     (all, left_out)
