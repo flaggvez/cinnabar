@@ -88,15 +88,7 @@ fn draw_layout(
         ("Store", 0.88, 0.10, None, gold),
     ] {
         let b = [w * start, top, w * (start + size_x), bar_bottom];
-        widgets::button(
-            canvas,
-            view,
-            b,
-            Variant::Neutral,
-            label,
-            target.map(MenuAction::Navigate),
-        )?;
-        canvas.frame(b, EDGE, color)?;
+        gold_button(canvas, view, b, label, color, target.map(MenuAction::Navigate))?;
     }
 
     // Nick e personagem
@@ -114,34 +106,18 @@ fn draw_layout(
 
     // Botões
     let ranked = [left, h * 0.60, right, h * 0.71];
-    widgets::button(
-        canvas,
-        view,
-        ranked,
-        Variant::Hero,
-        "Partida Ranqueada",
-        Some(MenuAction::Navigate(MenuScreen::Servers)),
-    )?;
-    canvas.frame(ranked, EDGE, gold)?;
+    gold_button(canvas, view, ranked, "Partida Ranqueada", gold, Some(MenuAction::Navigate(MenuScreen::Servers)))?;
 
     let gap = h * 0.012;
     let first = left + width * 0.45;
     let second = first + width * 0.15;
     for (x0, x1, label, target) in [
-        (left, first, "Começar", Some(MenuScreen::Servers)),
+        (left, first, "Começar", Some(MenuScreen::Play)),
         (first + gap, second, "=", Some(MenuScreen::Settings)),
         (second + gap, right, "Ranks", None),
     ] {
         let b = [x0, h * 0.73, x1, h * 0.825];
-        widgets::button(
-            canvas,
-            view,
-            b,
-            Variant::Secondary,
-            label,
-            target.map(MenuAction::Navigate),
-        )?;
-        canvas.frame(b, EDGE, gold)?;
+        gold_button(canvas, view, b, label, gold, target.map(MenuAction::Navigate))?;
     }
 
     // Rodapé original (conta / Sign in)
@@ -203,4 +179,37 @@ fn link(
         false,
     )?;
     canvas.hit(action, bounds)
+}
+
+/// Botão próprio do launcher: fundo preto, borda colorida e base mais escura.
+fn gold_button(
+    canvas: &mut Canvas<'_>,
+    view: &MenuView,
+    bounds: Bounds,
+    label: &str,
+    border: [u8; 4],
+    action: Option<MenuAction>,
+) -> Result<(), PaintError> {
+    let mut face = bounds;
+    let mut fill = [24, 22, 24, 235];
+    if let Some(action) = action {
+        let state = canvas.interaction(view, Some(action));
+        let motion = canvas.feedback(state, true, false, Kind::Surface);
+        fill = motion.color(fill, [58, 46, 22, 245], [90, 66, 18, 255]);
+        face[1] += canvas.r(0.2) * motion.press;
+    }
+    canvas.fill(face, fill)?;
+    let base = canvas.r(0.5);
+    canvas.fill([face[0], face[3] - base, face[2], face[3]], [70, 50, 14, 255])?;
+    canvas.frame(face, EDGE, border)?;
+    let color = if action.is_some() {
+        [255, 214, 90, 255]
+    } else {
+        [140, 132, 116, 255]
+    };
+    canvas.text_centred(label, face, CAPTION, color, false)?;
+    if let Some(action) = action {
+        canvas.hit(action, bounds)?;
+    }
+    Ok(())
 }
