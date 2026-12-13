@@ -39,7 +39,7 @@ pub(super) fn draw(
     Ok(preview)
 }
 
-/// Top bar, big character in the middle, ranked and start buttons below.
+/// Tela RustyBed: imagens próprias no fundo, na barra e nos botões.
 fn draw_layout(
     canvas: &mut Canvas<'_>,
     view: &MenuView,
@@ -49,78 +49,69 @@ fn draw_layout(
     layout: layout::Layout,
 ) -> Result<Option<CharacterPreview>, PaintError> {
     let gold = [242, 182, 50, 255];
-    let green = [110, 220, 70, 255];
     let [w, h] = size;
-    // Fundo original: faixas do céu escuro ao dourado e montanhas
-    let sky = [
-        [18, 16, 28, 255],
-        [34, 25, 32, 255],
-        [58, 39, 30, 255],
-        [90, 60, 24, 255],
-        [138, 90, 18, 255],
-    ];
-    for (i, color) in sky.into_iter().enumerate() {
-        let y = h * 0.2 * i as f32;
-        canvas.fill([0.0, y, w, y + h * 0.2], color)?;
-    }
-    let peaks = [0.70, 0.62, 0.74, 0.58, 0.68, 0.64, 0.76, 0.60, 0.72, 0.66];
-    for (i, peak) in peaks.into_iter().enumerate() {
-        let x = w * 0.1 * i as f32;
-        canvas.fill([x, h * peak, x + w * 0.1, h], [36, 26, 14, 255])?;
-    }
+    let art = canvas.artwork;
+    let image = |key: &str| art.and_then(|art| art.get(key)).copied();
     let screen = canvas.begin_focus_region(focus::SCREEN, [0.0, 0.0, w, h], None, true)?;
     canvas.focus_delegate(Some(MenuAction::Navigate(MenuScreen::Play)), None);
 
-    // Barra do topo: (rótulo, x inicial, largura) em fração da tela
-    let top = h * 0.025;
-    let bar_bottom = top + h * 0.085;
-    for (label, start, size_x, target, color) in [
-        ("RustyBed", 0.02, 0.10, None, gold),
-        ("Home", 0.12, 0.07, None, gold),
-        ("Mods", 0.19, 0.09, None, gold),
-        ("Community", 0.28, 0.11, None, gold),
-        ("Cosmetics", 0.39, 0.11, Some(MenuScreen::DressingRoom), gold),
-        ("Hosting", 0.50, 0.10, None, gold),
-        // Zeqa: por enquanto abre a lista de servidores.
-        ("Zeqa", 0.65, 0.09, Some(MenuScreen::Servers), green),
-        ("Conta", 0.74, 0.09, Some(MenuScreen::Settings), gold),
-        ("10", 0.83, 0.05, None, gold),
-        ("Store", 0.88, 0.10, None, gold),
-    ] {
-        let b = [w * start, top, w * (start + size_x), bar_bottom];
-        gold_button(canvas, view, b, label, color, target.map(MenuAction::Navigate))?;
+    // Fundo: cobre a tela sem esticar
+    if let Some(icon) = image("rusty_fundo") {
+        let width = w.max(h * 2.333);
+        let height = width / 2.333;
+        let x = (w - width) * 0.5;
+        let y = (h - height) * 0.5;
+        canvas.icon_ref(icon, [x, y, x + width, y + height])?;
+    } else {
+        canvas.fill([0.0, 0.0, w, h], [18, 16, 28, 255])?;
     }
 
-    // Nick e personagem
-    let width = (w * 0.42).min(h * 1.0);
-    let left = (w - width) * 0.5;
-    let right = left + width;
+    // Barra do topo e áreas de toque (pixels dentro da imagem, de 1098)
+    let bar = [w * 0.017, h * 0.005, w * 0.993, h * 0.088];
+    if let Some(icon) = image("rusty_barra") {
+        canvas.icon_ref(icon, bar)?;
+    }
+    for (start, end, target) in [
+        (291.0, 369.0, MenuScreen::DressingRoom),
+        (207.0, 285.0, MenuScreen::Social),
+        (591.0, 656.0, MenuScreen::Servers),
+        (1014.0, 1038.0, MenuScreen::Settings),
+    ] {
+        let unit = (bar[2] - bar[0]) / 1098.0;
+        canvas.hit(
+            MenuAction::Navigate(target),
+            [bar[0] + start * unit, bar[1], bar[0] + end * unit, bar[3]],
+        )?;
+    }
+
     canvas.text_centred(
         launcher::menu::profile::current_name(view),
-        [left, h * 0.13, right, h * 0.19],
+        [w * 0.3, h * 0.11, w * 0.7, h * 0.17],
         HEADER5,
         TEXT,
         false,
     )?;
-    let preview = [left, h * 0.20, right, h * 0.58];
+    let preview = [w * 0.3, h * 0.18, w * 0.7, h * 0.575];
 
-    // Botões
-    let ranked = [left, h * 0.60, right, h * 0.71];
-    gold_button(canvas, view, ranked, "Partida Ranqueada", gold, Some(MenuAction::Navigate(MenuScreen::Servers)))?;
-
-    let gap = h * 0.012;
-    let first = left + width * 0.45;
-    let second = first + width * 0.15;
-    for (x0, x1, label, target) in [
-        (left, first, "Começar", Some(MenuScreen::Play)),
-        (first + gap, second, "=", Some(MenuScreen::Settings)),
-        (second + gap, right, "Ranks", None),
+    for (key, label, r, target) in [
+        ("rusty_ranked", "Partida Ranqueada", [0.284, 0.590, 0.754, 0.713], Some(MenuScreen::Servers)),
+        ("rusty_comecar", "Começar", [0.293, 0.718, 0.501, 0.837], Some(MenuScreen::Play)),
+        ("rusty_config", "=", [0.505, 0.713, 0.561, 0.837], Some(MenuScreen::Settings)),
+        ("rusty_ranks", "Ranks", [0.566, 0.718, 0.740, 0.830], None),
     ] {
-        let b = [x0, h * 0.73, x1, h * 0.825];
-        gold_button(canvas, view, b, label, gold, target.map(MenuAction::Navigate))?;
+        let b = [w * r[0], h * r[1], w * r[2], h * r[3]];
+        let action = target.map(MenuAction::Navigate);
+        if let Some(icon) = image(key) {
+            canvas.icon_ref(icon, b)?;
+            if let Some(action) = action {
+                canvas.hit(action, b)?;
+            }
+        } else {
+            gold_button(canvas, view, b, label, gold, action)?;
+        }
     }
 
-    // Rodapé original (conta / Sign in)
+    // Rodapé original (login)
     let footer_top = h * 0.86;
     let footer_width = w.min(layout.width);
     let footer_left = (w - footer_width) * 0.5;
