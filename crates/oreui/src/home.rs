@@ -48,10 +48,26 @@ fn draw_layout(
     _translate: Translate<'_>,
     layout: layout::Layout,
 ) -> Result<Option<CharacterPreview>, PaintError> {
-    let red = [220, 40, 50, 255];
+    let gold = [242, 182, 50, 255];
     let green = [110, 220, 70, 255];
     let [w, h] = size;
-    canvas.overlay(size, [20, 0, 0, 120])?;
+    // Fundo original: faixas do céu escuro ao dourado e montanhas
+    let sky = [
+        [18, 16, 28, 255],
+        [34, 25, 32, 255],
+        [58, 39, 30, 255],
+        [90, 60, 24, 255],
+        [138, 90, 18, 255],
+    ];
+    for (i, color) in sky.into_iter().enumerate() {
+        let y = h * 0.2 * i as f32;
+        canvas.fill([0.0, y, w, y + h * 0.2], color)?;
+    }
+    let peaks = [0.70, 0.62, 0.74, 0.58, 0.68, 0.64, 0.76, 0.60, 0.72, 0.66];
+    for (i, peak) in peaks.into_iter().enumerate() {
+        let x = w * 0.1 * i as f32;
+        canvas.fill([x, h * peak, x + w * 0.1, h], [36, 26, 14, 255])?;
+    }
     let screen = canvas.begin_focus_region(focus::SCREEN, [0.0, 0.0, w, h], None, true)?;
     canvas.focus_delegate(Some(MenuAction::Navigate(MenuScreen::Play)), None);
 
@@ -59,17 +75,17 @@ fn draw_layout(
     let top = h * 0.025;
     let bar_bottom = top + h * 0.085;
     for (label, start, size_x, target, color) in [
-        ("Minecraft", 0.02, 0.10, None, red),
-        ("Home", 0.12, 0.07, None, red),
-        ("Mods", 0.19, 0.09, None, red),
-        ("Community", 0.28, 0.11, None, red),
-        ("Cosmetics", 0.39, 0.11, Some(MenuScreen::DressingRoom), red),
-        ("Hosting", 0.50, 0.10, None, red),
+        ("Minecraft", 0.02, 0.10, None, gold),
+        ("Home", 0.12, 0.07, None, gold),
+        ("Mods", 0.19, 0.09, None, gold),
+        ("Community", 0.28, 0.11, None, gold),
+        ("Cosmetics", 0.39, 0.11, Some(MenuScreen::DressingRoom), gold),
+        ("Hosting", 0.50, 0.10, None, gold),
         // Zeqa: por enquanto abre a lista de servidores.
         ("Zeqa", 0.65, 0.09, Some(MenuScreen::Servers), green),
-        ("Conta", 0.74, 0.09, Some(MenuScreen::Settings), red),
-        ("10", 0.83, 0.05, None, red),
-        ("Store", 0.88, 0.10, None, red),
+        ("Conta", 0.74, 0.09, Some(MenuScreen::Settings), gold),
+        ("10", 0.83, 0.05, None, gold),
+        ("Store", 0.88, 0.10, None, gold),
     ] {
         let b = [w * start, top, w * (start + size_x), bar_bottom];
         widgets::button(
@@ -106,7 +122,7 @@ fn draw_layout(
         "Partida Ranqueada",
         Some(MenuAction::Navigate(MenuScreen::Servers)),
     )?;
-    canvas.frame(ranked, EDGE, red)?;
+    canvas.frame(ranked, EDGE, gold)?;
 
     let gap = h * 0.012;
     let first = left + width * 0.45;
@@ -125,7 +141,7 @@ fn draw_layout(
             label,
             target.map(MenuAction::Navigate),
         )?;
-        canvas.frame(b, EDGE, red)?;
+        canvas.frame(b, EDGE, gold)?;
     }
 
     // Rodapé original (conta / Sign in)
