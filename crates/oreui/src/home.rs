@@ -75,7 +75,7 @@ fn draw_layout(
     let top = h * 0.025;
     let bar_bottom = top + h * 0.085;
     for (label, start, size_x, target, color) in [
-        ("Minecraft", 0.02, 0.10, None, gold),
+        ("RustyBed", 0.02, 0.10, None, gold),
         ("Home", 0.12, 0.07, None, gold),
         ("Mods", 0.19, 0.09, None, gold),
         ("Community", 0.28, 0.11, None, gold),
