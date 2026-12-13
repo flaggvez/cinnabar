@@ -39,7 +39,7 @@ pub(super) fn draw(
     Ok(preview)
 }
 
-/// Top bar, big character in the middle, Play and two buttons below.
+/// Top bar, big character in the middle, ranked and start buttons below.
 fn draw_layout(
     canvas: &mut Canvas<'_>,
     view: &MenuView,
@@ -55,34 +55,32 @@ fn draw_layout(
     let screen = canvas.begin_focus_region(focus::SCREEN, [0.0, 0.0, w, h], None, true)?;
     canvas.focus_delegate(Some(MenuAction::Navigate(MenuScreen::Play)), None);
 
-    // Barra do topo
+    // Barra do topo: (rótulo, x inicial, largura) em fração da tela
     let top = h * 0.025;
-    let bar = h * 0.085;
-    let gap = h * 0.012;
-    let item = w * 0.13;
-    let mut x = (w - (item * 4.0 + gap * 3.0)) * 0.5;
-    let title = [x, top, x + item, top + bar];
-    canvas.fill(title, [30, 30, 34, 220])?;
-    canvas.text_centred(launcher::PRODUCT_NAME, title, CAPTION, TEXT, false)?;
-    canvas.frame(title, EDGE, red)?;
-    x += item + gap;
-    for (label, target, color) in [
-        ("Skins", MenuScreen::DressingRoom, red),
-        ("Options", MenuScreen::Settings, red),
+    let bar_bottom = top + h * 0.085;
+    for (label, start, size_x, target, color) in [
+        ("Minecraft", 0.02, 0.10, None, red),
+        ("Home", 0.12, 0.07, None, red),
+        ("Mods", 0.19, 0.09, None, red),
+        ("Community", 0.28, 0.11, None, red),
+        ("Cosmetics", 0.39, 0.11, Some(MenuScreen::DressingRoom), red),
+        ("Hosting", 0.50, 0.10, None, red),
         // Zeqa: por enquanto abre a lista de servidores.
-        ("Zeqa", MenuScreen::Servers, green),
+        ("Zeqa", 0.65, 0.09, Some(MenuScreen::Servers), green),
+        ("Conta", 0.74, 0.09, Some(MenuScreen::Settings), red),
+        ("10", 0.83, 0.05, None, red),
+        ("Store", 0.88, 0.10, None, red),
     ] {
-        let b = [x, top, x + item, top + bar];
+        let b = [w * start, top, w * (start + size_x), bar_bottom];
         widgets::button(
             canvas,
             view,
             b,
             Variant::Neutral,
             label,
-            Some(MenuAction::Navigate(target)),
+            target.map(MenuAction::Navigate),
         )?;
         canvas.frame(b, EDGE, color)?;
-        x += item + gap;
     }
 
     // Nick e personagem
@@ -91,51 +89,47 @@ fn draw_layout(
     let right = left + width;
     canvas.text_centred(
         launcher::menu::profile::current_name(view),
-        [left, h * 0.125, right, h * 0.185],
+        [left, h * 0.13, right, h * 0.19],
         HEADER5,
         TEXT,
         false,
     )?;
-    let preview = [left, h * 0.19, right, h * 0.535];
+    let preview = [left, h * 0.20, right, h * 0.58];
 
     // Botões
-    let play = [left, h * 0.55, right, h * 0.665];
+    let ranked = [left, h * 0.60, right, h * 0.71];
     widgets::button(
         canvas,
         view,
-        play,
+        ranked,
         Variant::Hero,
-        "Jogar",
-        Some(MenuAction::Navigate(MenuScreen::Play)),
+        "Partida Ranqueada",
+        Some(MenuAction::Navigate(MenuScreen::Servers)),
     )?;
-    canvas.frame(play, EDGE, red)?;
+    canvas.frame(ranked, EDGE, red)?;
 
-    let middle = w * 0.5;
-    for (bounds, label, target) in [
-        (
-            [left, h * 0.68, middle - gap * 0.5, h * 0.765],
-            "Server",
-            MenuScreen::Servers,
-        ),
-        (
-            [middle + gap * 0.5, h * 0.68, right, h * 0.765],
-            "Options",
-            MenuScreen::Settings,
-        ),
+    let gap = h * 0.012;
+    let first = left + width * 0.45;
+    let second = first + width * 0.15;
+    for (x0, x1, label, target) in [
+        (left, first, "Começar", Some(MenuScreen::Servers)),
+        (first + gap, second, "=", Some(MenuScreen::Settings)),
+        (second + gap, right, "Ranks", None),
     ] {
+        let b = [x0, h * 0.73, x1, h * 0.825];
         widgets::button(
             canvas,
             view,
-            bounds,
+            b,
             Variant::Secondary,
             label,
-            Some(MenuAction::Navigate(target)),
+            target.map(MenuAction::Navigate),
         )?;
-        canvas.frame(bounds, EDGE, red)?;
+        canvas.frame(b, EDGE, red)?;
     }
 
     // Rodapé original (conta / Sign in)
-    let footer_top = h * 0.8;
+    let footer_top = h * 0.86;
     let footer_width = w.min(layout.width);
     let footer_left = (w - footer_width) * 0.5;
     footer::draw(
