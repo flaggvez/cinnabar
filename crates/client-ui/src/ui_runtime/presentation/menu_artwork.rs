@@ -156,7 +156,7 @@ impl Default for ArtworkLoader {
         let (requests, results) = start();
         // The title is packed before the first frame so the pack's own never flashes.
         let title = pack(&ArtworkSet::default(), &DecodeCache::default(), 0, true);
-        Self {
+        let mut loader = Self {
             requests,
             #[cfg(target_arch = "wasm32")]
             pending_requests,
@@ -167,7 +167,9 @@ impl Default for ArtworkLoader {
             settled: false,
             left_out: false,
             gallery: None,
-        }
+        };
+        loader.request(ArtworkSet::default());
+        loader
     }
 }
 
