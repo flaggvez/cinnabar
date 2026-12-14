@@ -8,22 +8,30 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - name: Colar o trecho
+      - name: Colar os trechos
         run: |
           python3 - <<'EOF'
           import pathlib
           p = pathlib.Path("crates/client-ui/src/ui_runtime/presentation/menu_artwork.rs")
           s = p.read_text()
-          alvo = "    let left_out = all.len() > MAX_ARTWORKS;"
           nomes = ["fundo", "barra", "ranked", "comecar", "config", "ranks"]
           for n in nomes:
               assert (p.parent / f"rusty_{n}.png").exists(), f"falta rusty_{n}.png"
+          def trocar(alvo, novo):
+              global s
+              assert s.count(alvo) == 1, "trecho nao encontrado: " + alvo
+              s = s.replace(alvo, novo)
           if "rusty_fundo" not in s:
-              assert alvo in s, "linha nao encontrada"
               itens = "".join(f'        ("rusty_{n}", include_bytes!("rusty_{n}.png")),\n' for n in nomes)
-              novo = ("    let rusty: [(&str, &[u8]); 6] = [\n" + itens + "    ];\n"
-                      "    all.splice(0..0, rusty.into_iter().map(|(k, b)| Source::Bytes(k.to_string(), Arc::from(b))));\n")
-              p.write_text(s.replace(alvo, novo + alvo))
+              alvo = "    let left_out = all.len() > MAX_ARTWORKS;"
+              trocar(alvo, "    let rusty: [(&str, &[u8]); 6] = [\n" + itens + "    ];\n"
+                     "    all.splice(0..0, rusty.into_iter().map(|(k, b)| Source::Bytes(k.to_string(), Arc::from(b))));\n" + alvo)
+          if "loader.request(ArtworkSet::default())" not in s:
+              trocar("        Self {\n            requests,\n", "        let mut loader = Self {\n            requests,\n")
+              trocar("            gallery: None,\n        }\n    }\n}",
+                     "            gallery: None,\n        };\n        loader.request(ArtworkSet::default());\n        loader\n    }\n}")
+          p.write_text(s)
+          print("trechos prontos")
           EOF
           git config user.name "rustybed"
           git config user.email "rustybed@users.noreply.github.com"
